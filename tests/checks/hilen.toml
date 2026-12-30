@@ -1,0 +1,5 @@
+[package]
+name = "archive_checks"
+
+[dependencies]
+archive = { path = "../.." }

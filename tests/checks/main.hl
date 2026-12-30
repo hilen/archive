@@ -1,0 +1,57 @@
+import std.file
+
+main {
+    path = "original"
+    output = "unpacked"
+    for kind in ["zip" "tar" "tar.gz"] {
+        archive.pack(kind.clone(), path.clone(), ["a/b": "sample".bytes])?
+        files = archive.unpack(kind.clone(), path.clone())?
+        if Text.from_bytes(files["a/b"])? != "sample" {
+            exit(1)
+        }
+    }
+    write_file(path.clone(), "hello")?
+    archive.gzip(path.clone(), output.clone())?
+    archive.gunzip(output.clone(), path.clone())?
+    if read_file(path.clone())? != "hello" {
+        exit(2)
+    }
+    remove_file(path)?
+    remove_file(output)?
+    for kind in ["zip" "tar" "tar.gz"] {
+        path = "sample.{kind}"
+        empty: [U8] = []
+        archive.pack(kind.clone(), path.clone(), ["a/Žemė": [0 255 128] "empty": empty])?
+        files = archive.unpack(kind.clone(), path.clone())?
+        if files.keys.count != 2 or not files["empty"].is_empty or files["a/Žemė"][1] != 255 {
+            exit(1)
+        }
+        for bad in ["../bad" "a/../../bad" "/bad" "C:/bad" "a\\bad"] {
+            archive.pack(kind.clone(), "rejected", [bad.clone(): [1]]) {
+                Ok { exit(2) }
+                Err(_) {}
+            }
+        }
+        bytes = read_bytes(path)?
+        write_bytes("truncated", bytes.slice(0, 7).clone())?
+        archive.unpack(kind.clone(), "truncated") {
+            Ok(_) exit(3)
+            Err(_) {}
+        }
+    }
+    write_bytes("raw", [0 1 255 128])?
+    archive.gzip("raw", "data.gz")?
+    archive.gunzip("data.gz", "output")?
+    if read_bytes("output")?[2] != 255 {
+        exit(4)
+    }
+    corrupt = read_bytes("data.gz")?
+    last = corrupt.count - 8
+    corrupt[last] = corrupt[last] xor 1
+    write_bytes("corrupt", corrupt)?
+    archive.gunzip("corrupt", "rejected") {
+        Ok { exit(5) }
+        Err(_) {}
+    }
+    print("archive passed")
+}
