@@ -3,3 +3,4 @@ unpack
 gzip
 gunzip
 inflate
+transform
