@@ -2,6 +2,7 @@ import std.file
 
 import C <hilen_archive.h> {
     BufferHandle = ArchiveHandle
+    hl_inflate(source: [U8], mut out: [U8]) -> I64
     hl_archive_new -> BufferHandle?
     hl_archive_free BufferHandle
     hl_zip_start BufferHandle -> Bool
@@ -134,4 +135,27 @@ gzip(source: Text, output: Text) -> Result {
 
 gunzip(source: Text, output: Text) -> Result {
     write_bytes(output, transform(read_bytes(source)?, true)?)
+}
+
+inflate(data: [U8]) -> Result<[U8]> {
+    capacity = 4096
+    out: [U8] = []
+    while capacity <= 67108864 {
+        out.reserve(capacity)
+        while out.count < capacity {
+            out.append(0)
+        }
+        size = hl_inflate(data, out)
+        if size == 0 {
+            return Ok([])
+        }
+        if size > 0 {
+            return Ok(out.slice(0, size - 1).clone())
+        }
+        if size != -1 {
+            return Err("invalid compressed data")
+        }
+        capacity *= 2
+    }
+    Err("compressed data expands beyond 64 MiB")
 }
