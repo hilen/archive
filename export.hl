@@ -1,5 +1,6 @@
 pack
 unpack
+unpack_zip
 gzip
 gunzip
 inflate

@@ -1,6 +1,12 @@
 import std.file
 
 main {
+    archive.pack("zip", "limited.zip", ["first": [1 2] "second": [3 4]])?
+    compressed = read_bytes("limited.zip")?
+    expect(archive.unpack_zip(compressed, 3).is_err)
+    expect(archive.unpack_zip(compressed, 4)?["second"] == [U8(3) 4])
+    expect(archive.unpack_zip(compressed, -1).is_err)
+    remove_file("limited.zip")?
     path = "original"
     output = "unpacked"
     for kind in ["zip" "tar" "tar.gz"] {

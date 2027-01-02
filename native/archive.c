@@ -45,11 +45,12 @@ int64_t hl_zip_open(ArchiveHandle handle, const uint8_t* data, size_t count) {
     return mz_zip_reader_get_num_files(&a->zip);
 }
 
-int64_t hl_zip_entry(ArchiveHandle handle, int64_t index) {
+int64_t hl_zip_entry(ArchiveHandle handle, int64_t index, int64_t limit) {
     ArchiveBuffer* a = handle;
     mz_zip_archive_file_stat stat;
     if (index < 0 || index >= mz_zip_reader_get_num_files(&a->zip) ||
-        !mz_zip_reader_file_stat(&a->zip, index, &stat) || stat.m_uncomp_size > ARCHIVE_LIMIT - a->total)
+        !mz_zip_reader_file_stat(&a->zip, index, &stat) ||
+        limit < 0 || a->total > (uint64_t)limit || stat.m_uncomp_size > (uint64_t)limit - a->total)
         return -1;
     unsigned mode = (stat.m_external_attr >> 16) & 0170000;
     if (mode && mode != 0100000 && mode != 0040000) return -1;

@@ -9,7 +9,7 @@ import C <hilen_archive.h> {
     hl_zip_add(handle: BufferHandle, name: Text, data: [U8]) -> Bool
     hl_zip_finish BufferHandle -> Bool
     hl_zip_open(handle: BufferHandle, data: [U8]) -> I64
-    hl_zip_entry(handle: BufferHandle, index: I64) -> I64
+    hl_zip_entry(handle: BufferHandle, index: I64, limit: I64) -> I64
     hl_archive_copy(handle: BufferHandle, name: Bool, mut data: [U8]) -> Bool
     hl_archive_size BufferHandle -> I64
     hl_gzip(handle: BufferHandle, data: [U8], decompress: Bool) -> Bool
@@ -105,6 +105,13 @@ unpack(kind: Text, source: Text) -> Result<[Text: [U8]]> {
     if kind != "zip" {
         return Err("unknown archive format")
     }
+    unpack_zip(bytes, 64 * 1024 * 1024)
+}
+
+unpack_zip(bytes: [U8], limit: I64) -> Result<[Text: [U8]]> {
+    if limit < 0 or limit > 2147483647 {
+        return Err("invalid zip size limit")
+    }
     buffer = new_buffer?
     count = hl_zip_open(buffer.handle, bytes)
     if count < 0 {
@@ -112,7 +119,7 @@ unpack(kind: Text, source: Text) -> Result<[Text: [U8]]> {
     }
     files: [Text: [U8]] = [:]
     for i = 0..count {
-        length = hl_zip_entry(buffer.handle, i)
+        length = hl_zip_entry(buffer.handle, i, limit)
         if length < 1 {
             return Err("corrupt or oversized zip entry")
         }
